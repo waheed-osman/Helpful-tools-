@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "A user-owned daily task item synced in Firestore. Clients must submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title (1 to 120 characters)"
+        },
+        "details": {
+          "type": "string",
+          "description": "Optional notes or details for the task (up to 500 characters)"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW"],
+          "description": "Task priority level"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["WORK", "PERSONAL", "SHOPPING", "HEALTH"],
+          "description": "Task category"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the task has been completed"
+        },
+        "dueLabel": {
+          "type": "string",
+          "description": "Short human-readable due tag (up to 40 characters)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "details",
+        "priority",
+        "category",
+        "completed",
+        "dueLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoteMemo": {
+      "title": "NoteMemo",
+      "description": "A user-owned notebook memo synced in Firestore. Clients must submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Note title (1 to 120 characters)"
+        },
+        "content": {
+          "type": "string",
+          "description": "Note body text (up to 5000 characters)"
+        },
+        "colorTag": {
+          "type": "string",
+          "enum": ["SAND", "TEAL", "AMBER", "SAGE", "CORAL"],
+          "description": "Visual accent color tag"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the note is pinned at the top"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "content",
+        "colorTag",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BarcodeScan": {
+      "title": "BarcodeScan",
+      "description": "A user-owned scanned barcode or QR code entry. Clients must submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "rawValue": {
+          "type": "string",
+          "description": "Decoded barcode or QR payload (1 to 2000 characters)"
+        },
+        "formatLabel": {
+          "type": "string",
+          "description": "Barcode format label (1 to 40 characters)"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["URL", "TEXT", "WIFI", "PRODUCT", "PHONE"],
+          "description": "Detected content category"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "rawValue",
+        "formatLabel",
+        "kind",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DailyTask" },
+      "description": "User-scoped daily tasks collection"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteMemo" },
+      "description": "User-scoped notebook memos collection"
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/BarcodeScan" },
+      "description": "User-scoped barcode and QR scan history collection"
+    }
+  }
+}
