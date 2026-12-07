@@ -436,7 +436,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
       ) {
         Icon(Icons.Rounded.Build, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
-        Text("فتح الكشاف والأدوات مباشرة بدون تسجيل")
+        Text("الأدوات السريعة (بدون تسجيل)")
       }
       Spacer(modifier = Modifier.height(8.dp))
     }
