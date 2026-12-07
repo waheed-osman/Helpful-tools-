@@ -2,7 +2,9 @@ package com.example.auth
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,17 +15,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.StickyNote2
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -31,11 +35,19 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +72,9 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
+import com.example.ui.screens.ToolsScreen
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -73,6 +87,13 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+
+private tailrec fun Context.findActivity(): Activity? =
+  when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+  }
 
 fun attemptAutoSignIn(
   context: Context,
@@ -92,6 +113,10 @@ fun attemptAutoSignIn(
       onUnauthenticated()
       return
     }
+  if (clientId.contains("ciplaceholder")) {
+    onUnauthenticated()
+    return
+  }
   val googleIdOption =
     GetGoogleIdOption.Builder()
       .setFilterByAuthorizedAccounts(true)
@@ -130,11 +155,17 @@ fun onGoogleSignInClicked(
       onAuthError("إعدادات تسجيل الدخول عبر Google غير مكتملة")
       return
     }
+  if (clientId.contains("ciplaceholder")) {
+    onAuthError(
+      "تم بناء هذا الملف بدون ملف google-services.json الحقيقي. أضف GOOGLE_SERVICES_JSON و DEBUG_KEYSTORE_BASE64 في GitHub Secrets ثم أعد البناء."
+    )
+    return
+  }
   val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
   val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
   scope.launch {
     try {
-      val activity = context as? Activity
+      val activity = context.findActivity()
       if (activity == null) {
         onAuthError("تعذر فتح نافذة تسجيل الدخول")
         return@launch
@@ -150,6 +181,9 @@ fun onGoogleSignInClicked(
     } catch (e: GetCredentialCancellationException) {
       Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
       onAuthCancelled()
+    } catch (e: NoCredentialException) {
+      Log.w("Auth", "No Google credentials available on device: ${e.message}", e)
+      onAuthError("لا يوجد حساب Google متاح على الجهاز أو بصمة التوقيع غير مطابقة لإعدادات Firebase.")
     } catch (e: Exception) {
       Log.e("Auth", "Google Sign-In failed", e)
       onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول عبر Google")
@@ -176,6 +210,7 @@ fun signOut(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthScreen(onAuthSuccess: () -> Unit) {
   val context = LocalContext.current
@@ -183,6 +218,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
   val credentialManager = remember { CredentialManager.create(context) }
   var isLoading by remember { mutableStateOf(false) }
   var errorMessage by remember { mutableStateOf<String?>(null) }
+  var showQuickTools by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
     attemptAutoSignIn(
@@ -192,6 +228,37 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
       onUnauthenticated = {},
       scope = scope,
     )
+  }
+
+  if (showQuickTools) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    BackHandler { showQuickTools = false }
+    Scaffold(
+      containerColor = MaterialTheme.colorScheme.background,
+      snackbarHost = { SnackbarHost(snackbarHostState) },
+      topBar = {
+        CenterAlignedTopAppBar(
+          title = { Text("الأدوات السريعة") },
+          navigationIcon = {
+            IconButton(
+              onClick = { showQuickTools = false },
+              modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "العودة لتسجيل الدخول",
+              )
+            }
+          },
+        )
+      },
+    ) { padding ->
+      ToolsScreen(
+        onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+        modifier = Modifier.padding(padding),
+      )
+    }
+    return
   }
 
   Box(
@@ -215,12 +282,12 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         .widthIn(max = 520.dp)
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 24.dp, vertical = 20.dp),
+        .padding(horizontal = 20.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(20.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Card(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
       ) {
@@ -230,13 +297,13 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             contentDescription = "رسم توضيحي لمساعد المهام اليومية",
             modifier = Modifier
               .fillMaxWidth()
-              .height(190.dp)
-              .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+              .height(132.dp)
+              .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
             contentScale = ContentScale.Crop,
           )
           Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             Text(
@@ -251,7 +318,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
               textAlign = TextAlign.Center,
             )
             Text(
-              text = "نظّم مهامك وملاحظاتك بأمان مع مزامنة سحابية فورية، واستخدم ماسح الباركود والكشاف والبوصلة والمؤقت في مكان واحد.",
+              text = "سجّل الدخول بحساب Google لمزامنة مهامك ومفكرتك وسجل الباركود، أو افتح الأدوات السريعة مباشرة.",
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
@@ -330,14 +397,14 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             scope = scope,
             onAuthCancelled = {
               isLoading = false
-              errorMessage = "تم إلغاء تسجيل الدخول. اختر حساباً للمتابعة."
+              errorMessage = "تم إلغاء تسجيل الدخول أو رفضت إعدادات التوقيع. تأكد من وجود حساب Google ومطابقة توقيع التطبيق."
             },
           )
         },
         enabled = !isLoading,
         modifier = Modifier
           .fillMaxWidth()
-          .height(56.dp)
+          .height(54.dp)
           .testTag("google_sign_in_button"),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
@@ -357,6 +424,19 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
           )
         }
+      }
+
+      OutlinedButton(
+        onClick = { showQuickTools = true },
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(50.dp)
+          .testTag("quick_tools_guest_button"),
+        shape = RoundedCornerShape(18.dp),
+      ) {
+        Icon(Icons.Rounded.Build, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(8.dp))
+        Text("فتح الكشاف والأدوات مباشرة بدون تسجيل")
       }
       Spacer(modifier = Modifier.height(8.dp))
     }
