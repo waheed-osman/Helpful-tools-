@@ -1,6 +1,6 @@
 {
   "name": "مهامي",
-  "description": "تطبيق مساعد للمهام اليومية والمفكرة مع ماسح الباركود والكشاف وأدوات يومية عملية.",
+  "description": "تطبيق أندرويد محلي يعمل بدون إنترنت لإدارة المهام اليومية والمفكرة وماسح الباركود والكشاف والأدوات اليومية.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

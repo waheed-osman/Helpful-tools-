@@ -1,10 +1,7 @@
 package com.example.data.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 
 sealed interface UiState<out T> {
   data object Loading : UiState<Nothing>
@@ -63,19 +60,17 @@ enum class ScanKind(val labelAr: String) {
   }
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "daily_tasks")
 data class DailyTask(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  @PrimaryKey val id: String = "",
   val title: String = "",
   val details: String = "",
   val priority: String = TaskPriority.MEDIUM.name,
   val category: String = TaskCategory.PERSONAL.name,
   val completed: Boolean = false,
   val dueLabel: String = "",
-  @ServerTimestamp val createdAt: Timestamp? = null,
-  @ServerTimestamp val updatedAt: Timestamp? = null,
+  val createdAtMillis: Long = System.currentTimeMillis(),
+  val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {
   val priorityEnum: TaskPriority
     get() = TaskPriority.safeValueOf(priority)
@@ -84,32 +79,27 @@ data class DailyTask(
     get() = TaskCategory.safeValueOf(category)
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "note_memos")
 data class NoteMemo(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  @PrimaryKey val id: String = "",
   val title: String = "",
   val content: String = "",
   val colorTag: String = NoteColorTag.SAND.name,
   val pinned: Boolean = false,
-  @ServerTimestamp val createdAt: Timestamp? = null,
-  @ServerTimestamp val updatedAt: Timestamp? = null,
+  val createdAtMillis: Long = System.currentTimeMillis(),
+  val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {
   val colorTagEnum: NoteColorTag
     get() = NoteColorTag.safeValueOf(colorTag)
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "barcode_scans")
 data class BarcodeScan(
-  @DocumentId val id: String = "",
-  val userId: String = "",
+  @PrimaryKey val id: String = "",
   val rawValue: String = "",
   val formatLabel: String = "QR_CODE",
   val kind: String = ScanKind.TEXT.name,
-  @ServerTimestamp val createdAt: Timestamp? = null,
-  @ServerTimestamp val updatedAt: Timestamp? = null,
+  val createdAtMillis: Long = System.currentTimeMillis(),
 ) {
   val kindEnum: ScanKind
     get() = ScanKind.safeValueOf(kind)
