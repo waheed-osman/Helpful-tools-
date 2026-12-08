@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AttachMoney
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.ExposureNeg1
 import androidx.compose.material.icons.rounded.FlashlightOff
@@ -97,6 +98,7 @@ enum class ActiveTool {
   COMPASS,
   TIMER,
   CONVERTER,
+  CURRENCY,
   COUNTER,
 }
 
@@ -137,6 +139,11 @@ fun ToolsScreen(
       ActiveTool.CONVERTER -> {
         ToolWrapper(title = "محول الوحدات", onBack = { selectedTool = null }) {
           UnitConverterToolView()
+        }
+      }
+      ActiveTool.CURRENCY -> {
+        ToolWrapper(title = "محول العملات", onBack = { selectedTool = null }) {
+          CurrencyConverterToolView()
         }
       }
       ActiveTool.COUNTER -> {
@@ -280,13 +287,25 @@ private fun ToolsDashboard(
     }
 
     item {
-      ToolTileCard(
-        icon = Icons.Rounded.TouchApp,
-        title = "العداد اليومي والتسبيح",
-        subtitle = "عداد رقمي مع تنبيه لمسي وهدف يومي",
-        onClick = { onSelectTool(ActiveTool.COUNTER) },
-        modifier = Modifier.fillMaxWidth().testTag("tool_counter"),
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        ToolTileCard(
+          icon = Icons.Rounded.AttachMoney,
+          title = "محول العملات",
+          subtitle = "تحويل فوري وتعديل السعر",
+          onClick = { onSelectTool(ActiveTool.CURRENCY) },
+          modifier = Modifier.weight(1f).testTag("tool_currency"),
+        )
+        ToolTileCard(
+          icon = Icons.Rounded.TouchApp,
+          title = "العداد اليومي",
+          subtitle = "عداد رقمي مع هدف يومي",
+          onClick = { onSelectTool(ActiveTool.COUNTER) },
+          modifier = Modifier.weight(1f).testTag("tool_counter"),
+        )
+      }
     }
   }
 }
